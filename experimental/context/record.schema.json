@@ -1,0 +1,137 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "previous": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "kind": {
+      "enum": [
+        "memory",
+        "conversation",
+        "project",
+        "account-evidence",
+        "correction"
+      ]
+    },
+    "origin": {
+      "enum": [
+        "unknown",
+        "owner-asserted"
+      ]
+    },
+    "verified": {
+      "const": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1
+        },
+        "container_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "content_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "provider",
+        "scope",
+        "locator",
+        "group",
+        "container_sha256",
+        "content_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "observed": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "transform": {
+      "enum": [
+        "markdown-preserve/0.1",
+        "json-object/0.2",
+        "local-correction/0.2"
+      ]
+    },
+    "media_type": {
+      "enum": [
+        "text/markdown;charset=utf-8",
+        "application/json"
+      ]
+    },
+    "content": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "use": {
+          "const": "local-reference"
+        },
+        "onward": {
+          "const": false
+        },
+        "execute": {
+          "const": false
+        }
+      },
+      "required": [
+        "use",
+        "onward",
+        "execute"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "revision",
+    "previous",
+    "kind",
+    "origin",
+    "verified",
+    "source",
+    "observed",
+    "transform",
+    "media_type",
+    "content",
+    "policy"
+  ],
+  "additionalProperties": false
+}
