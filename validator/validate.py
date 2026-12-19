@@ -69,7 +69,48 @@ def sha256_hash(obj):
     ).hexdigest()
 
 
-def validate_file(filepath, schema=None):
+def _unique(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def _reject_constant(_):
+    raise ValueError("non-finite number")
+
+
+def _strict_errors(doc, schema, raw, expected_file_sha256):
+    """Separate the existing event checksum from optional trusted file evidence."""
+    errors = []
+    if not HAS_JSONSCHEMA or not schema:
+        return ["Strict validation requires jsonschema and the UDIF schema"]
+    try:
+        json.dumps(doc, allow_nan=False)
+        jsonschema.validate(doc, schema)
+    except (ValueError, jsonschema.ValidationError, jsonschema.SchemaError):
+        return ["Strict schema or JSON validation failed"]
+    provenance = doc.get("provenance", {})
+    checksum = provenance.get("hash", "")
+    if not re.fullmatch("[a-f0-9]{64}", checksum):
+        errors.append("Missing or malformed event checksum")
+    elif checksum != sha256_hash(doc["data_event"]):
+        errors.append("Event checksum mismatch")
+    if expected_file_sha256 is not None:
+        if hashlib.sha256(raw).hexdigest() != expected_file_sha256:
+            errors.append("File digest mismatch")
+    if "raw_payload_ref" in doc:
+        errors.append("External payload cannot be verified locally")
+    for link in provenance.get("chain", []):
+        if (not link.get("platform") or not _is_valid_datetime(link.get("exported_at"))
+                or not re.fullmatch("[a-f0-9]{64}", link.get("hash", ""))):
+            errors.append("Incomplete provenance chain entry")
+    return errors
+
+
+def validate_file(filepath, schema=None, *, strict=False, expected_file_sha256=None):
     """
     Validate a single UDIF file.
 
@@ -88,8 +129,24 @@ def validate_file(filepath, schema=None):
 
     # Load the file
     try:
-        with open(filepath, "r", encoding="utf-8") as f:
-            doc = json.load(f)
+        if expected_file_sha256 is not None:
+            strict = True
+        with open(filepath, "rb") as f:
+            raw = f.read()
+        options = dict(object_pairs_hook=_unique, parse_constant=_reject_constant) if strict else {}
+        doc = json.loads(raw.decode("utf-8"), **options)
+        if not isinstance(doc, dict):
+            raise ValueError("Expected a document object")
+        if strict:
+            errors = _strict_errors(doc, schema, raw, expected_file_sha256)
+            if errors:
+                result.update(valid=False, errors=errors)
+                return result
+            result["integrity_scope"] = "file and event" if expected_file_sha256 else "event only"
+            result["warnings"].append(
+                "Integrity scope: " + result["integrity_scope"] +
+                ". Chain history, signatures, author and consent are not verified."
+            )
     except json.JSONDecodeError as e:
         result["valid"] = False
         result["errors"].append(f"Invalid JSON: {e}")
@@ -248,17 +305,15 @@ def print_result(result):
 
 
 def main():
-    if len(sys.argv) < 2:
-        print("Usage: python validate.py <file.udif.json | directory>")
-        print()
-        print("Validate UDIF 2.0 files against the official schema.")
-        print()
-        print("Examples:")
-        print("  python validate.py conversation.udif.json")
-        print("  python validate.py ./output/")
-        sys.exit(1)
-
-    target = sys.argv[1]
+    import argparse
+    parser = argparse.ArgumentParser(description="Validate UDIF 2.0")
+    parser.add_argument("target")
+    parser.add_argument("--strict", action="store_true", help="Require event integrity")
+    parser.add_argument("--file-sha256", help="Trusted exact file digest, implies strict")
+    args = parser.parse_args()
+    target = args.target
+    if args.file_sha256 is not None and not os.path.isfile(target):
+        parser.error("--file-sha256 requires one file")
     schema = load_schema()
 
     if schema is None:
@@ -286,7 +341,8 @@ def main():
     invalid_count = 0
 
     for filepath in sorted(files):
-        result = validate_file(filepath, schema)
+        result = validate_file(filepath, schema, strict=args.strict,
+                               expected_file_sha256=args.file_sha256)
         print_result(result)
         if result["valid"]:
             valid_count += 1
