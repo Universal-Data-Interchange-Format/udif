@@ -1,0 +1,8 @@
+__pycache__/
+*.sqlite*
+*.db*
+*.zip
+*.json
+!*.schema.json
+*.log
+*.bin*
