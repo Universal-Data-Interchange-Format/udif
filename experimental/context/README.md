@@ -115,3 +115,5 @@ The owner CLI is trusted. It is unsuitable for direct exposure to other principa
 
 See PROFILE.md for limits and compatibility tests. The experimental adapter is
 replaceable. No production migration or public specification release is implied.
+
+For reviewed recipient-specific delivery see [the experimental exchange contract](EXCHANGE.md). The 0.2 examples above remain local-only.

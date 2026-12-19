@@ -6,3 +6,4 @@ __pycache__/
 !*.schema.json
 *.log
 *.bin*
+!conformance.synthetic.json
