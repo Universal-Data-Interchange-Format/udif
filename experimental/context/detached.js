@@ -27,6 +27,7 @@ module.exports = {sign, verify}
 if (require.main === module) {
   const {privateKey, publicKey} = crypto.generateKeyPairSync('ed25519')
   const wrong = crypto.generateKeyPairSync('ed25519').publicKey
+  const receipts = []
   let prior = null
   for (const [i, v] of require('./conformance.synthetic.json').entries()) {
     const raw = Buffer.from(v.utf8)
@@ -36,10 +37,12 @@ if (require.main === module) {
     const b = JSON.parse(v.utf8)
     assert.equal(b.prior, prior)
     assert.equal(b.sequence, i+1)
+    receipts.push(hash)
     prior = hash
     assert.throws(() => verify(raw, jws, wrong))
     assert.throws(() => verify(Buffer.from(v.utf8+' '), jws, publicKey))
     assert.throws(() => verify(raw, 'e30' + jws.slice(header.length), publicKey))
   }
-  console.log('PASS: seven authenticated byte vectors, chain and rejection cases')
+  if (process.argv[2] === '--receipts') console.log(JSON.stringify(receipts))
+  else console.log('PASS: seven authenticated byte vectors, chain and rejection cases')
 }

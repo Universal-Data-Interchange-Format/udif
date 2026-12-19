@@ -162,3 +162,21 @@ For 0.2 migration retain original archives and immutable revisions, reconcile
 prior denials first, then construct separately authorized recipient snapshots
 on fresh bindings. Never assume a legacy approval names a recipient. Keep
 unsupported records private. Do not map to GHI or relabel a legacy collection.
+
+## Signed delivery and restore checks
+
+Run `python3 signed_demo.py` for the end-to-end synthetic example. A trusted
+Node subprocess generates an ephemeral key pair, signs and verifies all seven
+exact payloads locally and emits the verified digest list. Python applies the
+same bytes and checks the visible revision after every delivery. This exercises
+the handoff between the verifier and the reader. No key material is saved.
+The same fixture process acts as both parties. It does not establish real
+issuer identity or protect communications between separate machines.
+
+The restore regression copies actual SQLite state immediately before withdrawal,
+commits the withdrawal on the authoritative reader, then attempts to read the
+restored copy using the external checkpoint. Reads and out-of-order writes
+fail. A quarantined replay of the authenticated missing bytes reaches the
+trusted position and leaves access withdrawn. Only compare against a separately
+protected position when resuming service. Never replace the trusted position
+with a restored database's own claim.

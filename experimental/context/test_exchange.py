@@ -164,3 +164,23 @@ class Exchange(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(len(v.observations(rows[0]["record"]["id"])), 3)
         self.assertEqual(v.export()["changes"], [])
+
+    def test_restored_database_fails_closed_until_verified_catch_up(self):
+        # The authoritative anchor is stored separately from the restored database.
+        old_copy = Reader(":memory:", BINDING)
+        self.addCleanup(old_copy.db.close)
+        for raw in self.raw[:4]:
+            self.apply(raw)
+        self.c.db.backup(old_copy.db)
+        stale = self.pos
+        self.apply(self.raw[4])
+        trusted = self.pos
+        opts = dict(anchor=trusted, recipient=BINDING[1], purpose="local-reference",
+                    now=1900000000, authorize=lambda *args: True)
+        self.assertRaises(ValueError, old_copy.read, KEY, **opts)
+        self.assertRaises(ValueError, old_copy.apply, self.raw[5],
+                          authenticated_digest=self.data[5]["sha256"], anchor=trusted)
+        # Quarantined reconstruction. Only resume when the trusted position matches.
+        candidate = old_copy.apply(self.raw[4], authenticated_digest=trusted[1], anchor=stale)
+        self.assertEqual(candidate, trusted)
+        self.assertIsNone(old_copy.read(KEY, **opts))
