@@ -205,8 +205,16 @@ def convert_conversation(conversation_data, source_filename=""):
             "generator": generator,
             "session_id": conv_id,
             "timestamp": created_at,
-            "consent_granted": True,
-            "consent_type": "explicit",
+            # UDIF 2.0 requires a boolean. Unknown must never grant access.
+            "consent_granted": False,
+            "authorization": {
+                "source_consent": "unknown",
+                "acquisition": "unverified",
+                "local_import": "unverified",
+                "processing_grants": [],
+                "recipient_grants": [],
+                "onward_sharing": False
+            },
             "data_type": "chat_history"
         },
         "platform": {
