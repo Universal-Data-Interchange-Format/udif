@@ -1,0 +1,9 @@
+{
+  "event": {
+    "type": "file",
+    "service": "Example",
+    "content_title": "caf\u00e9"
+  },
+  "serialized": "{\"content_title\": \"caf\\u00e9\", \"service\": \"Example\", \"type\": \"file\"}",
+  "digest": "1a766b28bda83761cfd891f8abbcf4bda5fd43bc82d44359456789431d1469ae"
+}
