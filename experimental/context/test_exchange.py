@@ -146,3 +146,21 @@ class Exchange(unittest.TestCase):
         self.assertIsNone(self.c.read(r["id"], anchor=self.pos, recipient=BINDING[1], **options))
         self.assertEqual(second.read(r["id"], anchor=other_pos, recipient=other[1],
                                      **options)["content"], text)
+
+    def test_date_root_is_not_identity(self):
+        import demo
+        from adapter import Adapter, compare
+        v = Adapter()
+        self.addCleanup(v.db.close)
+        old = None
+        for day in ("01", "02", "03"):
+            path = self.path.with_name(day+".zip")
+            demo.fixture(path, extra=False, day=day)
+            if old:
+                self.assertEqual(compare(old, path)["identical"], 1)
+            self.assertEqual(v.ingest(path, "demo")["added"], int(old is None))
+            old = path
+        rows = list(v.review())
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(v.observations(rows[0]["record"]["id"])), 3)
+        self.assertEqual(v.export()["changes"], [])

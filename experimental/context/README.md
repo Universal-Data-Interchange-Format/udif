@@ -117,3 +117,5 @@ See PROFILE.md for limits and compatibility tests. The experimental adapter is
 replaceable. No production migration or public specification release is implied.
 
 For reviewed recipient-specific delivery see [the experimental exchange contract](EXCHANGE.md). The 0.2 examples above remain local-only.
+
+See [lifecycle interoperability](INTEROP.md) for foreign format tests and limitations.
